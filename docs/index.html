@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>routefall · Resilient LLM Failover Router &amp; Shadow Eval</title>
+  <meta name="description" content="Local OpenAI-compatible LLM router with automatic failover, circuit breakers, budget caps, prompt-injection scrubbing, and shadow evaluation." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#120e0a; --surface:#1a1510; --surface2:#241d16; --border:#3b2e20; --text:#f6ecd9; --muted:#c9b99f; --accent:#f2b84b; --ok:#5fd6a0; --bad:#ff7a70; }
+    [data-theme="light"] { --bg:#faf4e6; --surface:#fffaf0; --surface2:#f2ead8; --border:#dccfae; --text:#2a1d12; --muted:#5a4631; --accent:#b8470a; --ok:#0b7a4f; --bad:#b42318; }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:"Vazirmatn",system-ui,sans-serif;line-height:1.7}
+    code,pre{font-family:"JetBrains Mono","Vazirmatn",monospace}
+    .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem}
+    .badge{font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--accent)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button,.btn{cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 14px;border-radius:10px;font-family:inherit;font-size:.88rem;text-decoration:none}
+    .btn-primary{background:var(--accent);color:#120e0a;border-color:transparent;font-weight:800}
+    [data-theme="light"] .btn-primary{color:#fffaf0}
+    .hero,.lab{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:20px}
+    pre{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;overflow-x:auto;font-size:.82rem;margin:0}
+    .nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+    .node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px}
+    footer{margin-top:36px;color:var(--muted);font-size:.86rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+    footer a{color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><span>🔀 routefall</span><span class="badge">v1.0.0 · MIT</span></div>
+      <div class="controls">
+        <button id="langBtn" type="button">فارسی / EN</button>
+        <button id="themeBtn" type="button">☀️ / 🌙</button>
+        <a class="btn" href="https://github.com/mrzroot/routefall" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="https://mrzroot.github.io/">mrzroot</a>
+      </div>
+    </header>
+    <section class="hero">
+      <h1 data-i18n="title">Outage-Resilient LLM Router &amp; Shadow Eval</h1>
+      <p style="color:var(--muted)" data-i18n="lead">Drop-in OpenAI-compatible local proxy that automatically fails over across sanctioned/blocked APIs and local Ollama/vLLM nodes, enforces USD budget caps, and runs silent shadow evaluations.</p>
+      <pre><code>routefall start --config routefall.json --port 8788 --max-cost-usd 2.0
+routefall stats shadow.jsonl --json</code></pre>
+    </section>
+    <section class="lab">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <h2 style="margin:0" data-i18n="labTitle">Failover &amp; Circuit-Breaker Simulator</h2>
+        <div style="display:flex;gap:8px">
+          <button id="togglePrimary" type="button" data-i18n="toggleBtn">Toggle Primary 403/503</button>
+          <button class="btn-primary" id="sendBtn" type="button" data-i18n="sendBtn">Send Chat Completion</button>
+        </div>
+      </div>
+      <div class="nodes" id="nodes"></div>
+      <pre id="out"></pre>
+    </section>
+    <footer>
+      <span>routefall v1.0.0 · <a href="https://github.com/mrzroot/routefall/releases/tag/v1.0.0">Release v1.0.0</a></span>
+      <span>Built by <a href="https://mrzroot.github.io/">Mohammadreza Zare (mrzroot)</a></span>
+    </footer>
+  </div>
+  <script>
+    const I18N = {
+      en: { title: "Outage-Resilient LLM Router & Shadow Eval", lead: "Drop-in OpenAI-compatible local proxy that automatically fails over across sanctioned/blocked APIs and local Ollama/vLLM nodes, enforces USD budget caps, and runs silent shadow evaluations.", labTitle: "Failover & Circuit-Breaker Simulator", toggleBtn: "Toggle Primary 403/503", sendBtn: "Send Chat Completion" },
+      fa: { title: "روتر محلی LLM مقاوم در برابر تحریم و قطعی + Shadow Eval", lead: "پروکسی محلی سازگار با OpenAI که هنگام تحریم یا خطای ۵۰۳ خودکار به مدل‌های جایگزین یا Ollama/vLLM سوییچ می‌کند، سقف هزینه اعمال می‌کند و ارزیابی سایه (Shadow Eval) می‌گیرد.", labTitle: "شبیه‌ساز Failover و Circuit Breaker", toggleBtn: "قطع/وصل کردن سرویس اول", sendBtn: "ارسال درخواست تست" }
+    };
+    let primaryHealthy = false, reqNum = 0;
+    function render(resp) {
+      document.getElementById("nodes").innerHTML = `
+        <div class="node"><b>1. Primary Cloud API</b><br><span style="color:${primaryHealthy ? 'var(--ok)' : 'var(--bad)'}">${primaryHealthy ? 'CLOSED (200 OK)' : 'CIRCUIT OPEN (403/503)'}</span></div>
+        <div class="node"><b>2. Local Ollama Fallback</b><br><span style="color:var(--ok)">READY (200 OK · $0)</span></div>
+        <div class="node"><b>3. Shadow Eval Mirror</b><br><span style="color:var(--accent)">ASYNC LOGGING</span></div>`;
+      if (resp) document.getElementById("out").textContent = JSON.stringify(resp, null, 2);
+    }
+    document.getElementById("togglePrimary").addEventListener("click", () => { primaryHealthy = !primaryHealthy; render(); });
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      reqNum++;
+      const servedBy = primaryHealthy ? "primary-cloud" : "ollama-local";
+      render({ requestId: reqNum, servedBy, failoverTriggered: !primaryHealthy, shadowMirroredTo: "shadow-mini", cache: "miss", totalCostUsd: primaryHealthy ? 0.0004 : 0 });
+    });
+    let lang = "en";
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "en" ? "fa" : "en"; document.documentElement.lang = lang; document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+      for (const el of document.querySelectorAll("[data-i18n]")) { const k = el.getAttribute("data-i18n"); if (I18N[lang][k]) el.textContent = I18N[lang][k]; }
+    });
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+    document.getElementById("sendBtn").click();
+  </script>
+</body>
+</html>
