@@ -1,98 +1,170 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark" data-theme-mode="system">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>routefall · Resilient LLM Failover Router &amp; Shadow Eval</title>
-  <meta name="description" content="Local OpenAI-compatible LLM router with automatic failover, circuit breakers, budget caps, prompt-injection scrubbing, and shadow evaluation." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet" />
-  <style>
-    :root { --bg:#120e0a; --surface:#1a1510; --surface2:#241d16; --border:#3b2e20; --text:#f6ecd9; --muted:#c9b99f; --accent:#f2b84b; --ok:#5fd6a0; --bad:#ff7a70; }
-    [data-theme="light"] { --bg:#faf4e6; --surface:#fffaf0; --surface2:#f2ead8; --border:#dccfae; --text:#2a1d12; --muted:#5a4631; --accent:#b8470a; --ok:#0b7a4f; --bad:#b42318; }
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:"Vazirmatn",system-ui,sans-serif;line-height:1.7}
-    code,pre{font-family:"JetBrains Mono","Vazirmatn",monospace}
-    .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
-    header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem}
-    .badge{font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--accent)}
-    .controls{display:flex;gap:8px;flex-wrap:wrap}
-    button,.btn{cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 14px;border-radius:10px;font-family:inherit;font-size:.88rem;text-decoration:none}
-    .btn-primary{background:var(--accent);color:#120e0a;border-color:transparent;font-weight:800}
-    [data-theme="light"] .btn-primary{color:#fffaf0}
-    .hero,.lab{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:20px}
-    pre{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;overflow-x:auto;font-size:.82rem;margin:0}
-    .nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
-    .node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px}
-    footer{margin-top:36px;color:var(--muted);font-size:.86rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-    footer a{color:var(--accent)}
-  </style>
-<link rel="stylesheet" href="/assets/studio-mark.css"><script defer src="motion.js"></script></head>
+  <title>routefall · Resilient LLM Failover Router, Circuit Breakers &amp; Shadow Eval</title>
+  <meta name="description" content="Outage-resilient local OpenAI-compatible LLM router with circuit breakers, SHA-256 TTL cache, budget cap, prompt-injection scrubbing, and shadow eval." />
+  <link rel="canonical" href="https://mrzroot.github.io/routefall/" />
+  <meta property="og:title" content="routefall · Failover Traffic Switchboard for LLM Apps" />
+  <meta property="og:description" content="Local OpenAI-compatible LLM router with circuit breakers, exact TTL cache, budget cap, and shadow evaluation." />
+  <meta property="og:url" content="https://mrzroot.github.io/routefall/" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307111b'/%3E%3Cpath d='M5 16h8l4-7 4 14 3-7h3' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script>
+    (() => {
+      try {
+        const sp = new URLSearchParams(location.search);
+        const qLang = sp.get("lang");
+        const savedLang = localStorage.getItem("mrz-lang");
+        const lang = (qLang === "fa" || qLang === "en") ? qLang : ((savedLang === "fa" || savedLang === "en") ? savedLang : (navigator.language && navigator.language.toLowerCase().startsWith("fa") ? "fa" : "en"));
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+
+        const savedTheme = localStorage.getItem("mrz-theme");
+        const mode = (savedTheme === "dark" || savedTheme === "light" || savedTheme === "system") ? savedTheme : "system";
+        const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = mode === "system" ? (dark ? "dark" : "light") : mode;
+      } catch {}
+    })();
+  </script>
+  <link rel="stylesheet" href="switchboard.css" />
+</head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand"><span>🔀 routefall</span><span class="badge">v1.0.0 · MIT</span></div>
-      <div class="controls">
-        <button id="langBtn" type="button">فارسی / EN</button>
-        <button id="themeBtn" type="button">☀️ / 🌙</button>
-        <a class="btn" href="https://github.com/mrzroot/routefall" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn" href="https://mrzroot.github.io/">mrzroot</a>
-      </div>
-    </header>
-    <section class="hero">
-      <h1 data-i18n="title">Outage-Resilient LLM Router &amp; Shadow Eval</h1>
-      <p style="color:var(--muted)" data-i18n="lead">Drop-in OpenAI-compatible local proxy that automatically fails over across sanctioned/blocked APIs and local Ollama/vLLM nodes, enforces USD budget caps, and runs silent shadow evaluations.</p>
-      <pre><code>routefall start --config routefall.json --port 8788 --max-cost-usd 2.0
-routefall stats shadow.jsonl --json</code></pre>
-    </section>
-    <section class="lab">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <h2 style="margin:0" data-i18n="labTitle">Failover &amp; Circuit-Breaker Simulator</h2>
-        <div style="display:flex;gap:8px">
-          <button id="togglePrimary" type="button" data-i18n="toggleBtn">Toggle Primary 403/503</button>
-          <button class="btn-primary" id="sendBtn" type="button" data-i18n="sendBtn">Send Chat Completion</button>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+  <div class="deck">
+    <header class="topbar">
+      <a class="brand" href="#main">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="6" fill="none" stroke="var(--accent)" stroke-width="2" />
+          <path d="M6 16h6l3-6 4 12 3-6h4" fill="none" stroke="var(--mint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">routefall</span>
+        <span class="port-badge" data-i18n="portBadge">POST /v1/chat/completions · :8788</span>
+      </a>
+      <nav class="controls" aria-label="Site controls">
+        <div class="segmented" role="group" aria-label="Language">
+          <button type="button" data-lang-choice="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang-choice="fa" aria-pressed="false">فارسی</button>
         </div>
+        <div class="segmented" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+        </div>
+        <a class="btn" href="https://github.com/mrzroot/routefall" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="https://mrzroot.github.io/" data-eco>MRZ Atlas</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero-deck" aria-labelledby="hero-h1">
+        <div class="hero-top">
+          <div>
+            <span class="eyebrow" data-i18n="eyebrow">OPENAI-COMPATIBLE FAILOVER ROUTER · NODE 18+ ESM</span>
+            <h1 id="hero-h1" data-i18n="heroTitle">Failover Traffic Switchboard for Resilient LLM Apps</h1>
+            <p class="lead" data-i18n="heroLead">When an upstream LLM API times out, hits rate limits, or drops behind regional outages, routefall trips its circuit breaker, fails over across configured providers or local Ollama, caches deterministic temperature=0 replies, enforces --max-cost-usd, scrubs prompt injections, and logs shadow eval latency.</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#switchboard" data-i18n="ctaSim">Dispatch Live Traffic</a>
+              <a class="btn" href="https://github.com/mrzroot/routefall#readme" target="_blank" rel="noopener" data-i18n="ctaRepo">Source &amp; Config</a>
+            </div>
+          </div>
+          <pre class="cli-box"><code>npm i -g github:mrzroot/routefall
+routefall check --config routefall.json
+routefall start --config routefall.json --port 8788 --max-cost-usd 2.0 --scrub-injections
+routefall stats shadow.jsonl --json</code></pre>
+        </div>
+
+        <div class="switchboard" id="switchboard">
+          <div class="sb-bar">
+            <strong class="mono" style="font-size:0.82rem" data-i18n="sbTitle">LIVE FAILOVER &amp; CIRCUIT-BREAKER SWITCHBOARD (SIMULATION)</strong>
+            <div class="sb-metrics">
+              <span class="metric-pill" id="budgetPill">Cost: $0.00 / $0.25</span>
+              <span class="metric-pill" id="cachePill">Cache entries: 0</span>
+            </div>
+          </div>
+          <canvas id="topologyCanvas" aria-label="Interactive LLM failover routing topology"></canvas>
+          <div class="sb-controls">
+            <div class="ctrl-box">
+              <div class="provider-rows" id="providerRows"></div>
+              <div class="toggle-line">
+                <label><input type="checkbox" id="optTemp0" checked /> <span data-i18n="optTemp0">temperature = 0 (cacheable)</span></label>
+                <label><input type="checkbox" id="optInj" /> <span data-i18n="optInjection">Include prompt injection</span></label>
+                <label><input type="checkbox" id="optShadow" checked /> <span data-i18n="optShadow">Shadow eval mirror</span></label>
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn btn-primary" id="btnSend" data-i18n="btnSend">Send Request</button>
+                <button type="button" class="small-btn" id="btnStream" data-i18n="btnStream">Send stream:true (400)</button>
+                <button type="button" class="small-btn" id="btnCooldown" data-i18n="btnCooldown">Advance +30s Cooldown</button>
+                <button type="button" class="small-btn" id="btnReset" data-i18n="btnReset">Reset Router</button>
+              </div>
+            </div>
+            <div class="log-box">
+              <div class="mono" style="font-size:0.78rem;color:var(--muted);margin-bottom:8px" data-i18n="logTitle">Router Dispatch &amp; Shadow Trace</div>
+              <div class="log-feed" id="logFeed" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pillars" aria-label="Core Capabilities">
+        <article class="pillar">
+          <div class="pillar-code">src/circuit.mjs</div>
+          <h3 data-i18n="p1Title">Circuit Breakers</h3>
+          <p data-i18n="p1Desc">Trips OPEN after failureThreshold (default 2) consecutive upstream errors or HTTP >= 500/429 and recovers after cooldownMs (default 30s).</p>
+        </article>
+        <article class="pillar">
+          <div class="pillar-code">src/cache.mjs</div>
+          <h3 data-i18n="p2Title">Exact TTL Cache</h3>
+          <p data-i18n="p2Desc">SHA-256 caches temperature=0 requests across model, messages, max_tokens, top_p, and tools (ignoring only user ID) with x-routefall-cache: hit.</p>
+        </article>
+        <article class="pillar">
+          <div class="pillar-code">src/guard.mjs</div>
+          <h3 data-i18n="p3Title">Budget &amp; Injection Guard</h3>
+          <p data-i18n="p3Desc">Returns HTTP 429 once totalCostUsd reaches --max-cost-usd and optionally scrubs prompt injection phrases with [REDACTED_INJECTION].</p>
+        </article>
+        <article class="pillar">
+          <div class="pillar-code">src/shadow.mjs</div>
+          <h3 data-i18n="p4Title">Async Shadow Eval</h3>
+          <p data-i18n="p4Desc">Mirrors successful calls to shadowProvider in the background, writing shadow.jsonl for routefall stats latency comparison.</p>
+        </article>
+      </section>
+
+      <section class="two-col" aria-label="Configuration and Scope">
+        <article class="card">
+          <h3 data-i18n="cfgTitle">routefall.json Configuration &amp; Endpoints</h3>
+          <pre class="cli-box"><code>{
+  "port": 8788,
+  "failureThreshold": 2,
+  "cooldownMs": 30000,
+  "cacheTtlMs": 60000,
+  "providers": [
+    { "name": "primary", "baseUrl": "https://api.openai.com", "apiKeyEnv": "OPENAI_API_KEY", "model": "gpt-4o-mini" },
+    { "name": "local-ollama", "baseUrl": "http://127.0.0.1:11434", "model": "llama3.1", "costPer1kTokens": 0 }
+  ]
+}</code></pre>
+        </article>
+        <article class="card">
+          <h3 data-i18n="scopeTitle">Verified Scope &amp; Limitations</h3>
+          <ul class="scope-list">
+            <li data-i18n="scope1">Failover depends on the providers you configure in routefall.json (e.g. cloud API + backup proxy + local Ollama); routefall itself does not bypass network blocks without a reachable upstream.</li>
+            <li data-i18n="scope2">Streaming (stream: true) is explicitly rejected with HTTP 400 invalid_request_error because responses are buffered as one JSON payload for cache keying and cost tracking.</li>
+            <li data-i18n="scope3">Interactive switchboard above simulates router.mjs, circuit.mjs, cache.mjs, and guard.mjs in-browser without making external API calls.</li>
+          </ul>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span data-i18n="footLeft">routefall v1.0.0 · Built by Mohammadreza Zare (mrzroot)</span>
+      <div>
+        <a href="https://mrzroot.github.io/" data-eco data-i18n="footPortfolio">MRZ Ecosystem</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/mrzroot/routefall" target="_blank" rel="noopener" data-i18n="footRepo">GitHub Repository</a>
       </div>
-      <div class="nodes" id="nodes"></div>
-      <pre id="out"></pre>
-    </section>
-    <footer>
-      <span>routefall v1.0.0 · <a href="https://github.com/mrzroot/routefall/releases/tag/v1.0.0">Release v1.0.0</a></span>
-      <span>Built by <a href="https://mrzroot.github.io/">Mohammadreza Zare (mrzroot)</a></span>
     </footer>
   </div>
-  <script>
-    const I18N = {
-      en: { title: "Outage-Resilient LLM Router & Shadow Eval", lead: "Drop-in OpenAI-compatible local proxy that automatically fails over across sanctioned/blocked APIs and local Ollama/vLLM nodes, enforces USD budget caps, and runs silent shadow evaluations.", labTitle: "Failover & Circuit-Breaker Simulator", toggleBtn: "Toggle Primary 403/503", sendBtn: "Send Chat Completion" },
-      fa: { title: "روتر محلی LLM مقاوم در برابر تحریم و قطعی + Shadow Eval", lead: "پروکسی محلی سازگار با OpenAI که هنگام تحریم یا خطای ۵۰۳ خودکار به مدل‌های جایگزین یا Ollama/vLLM سوییچ می‌کند، سقف هزینه اعمال می‌کند و ارزیابی سایه (Shadow Eval) می‌گیرد.", labTitle: "شبیه‌ساز Failover و Circuit Breaker", toggleBtn: "قطع/وصل کردن سرویس اول", sendBtn: "ارسال درخواست تست" }
-    };
-    let primaryHealthy = false, reqNum = 0;
-    function render(resp) {
-      document.getElementById("nodes").innerHTML = `
-        <div class="node"><b>1. Primary Cloud API</b><br><span style="color:${primaryHealthy ? 'var(--ok)' : 'var(--bad)'}">${primaryHealthy ? 'CLOSED (200 OK)' : 'CIRCUIT OPEN (403/503)'}</span></div>
-        <div class="node"><b>2. Local Ollama Fallback</b><br><span style="color:var(--ok)">READY (200 OK · $0)</span></div>
-        <div class="node"><b>3. Shadow Eval Mirror</b><br><span style="color:var(--accent)">ASYNC LOGGING</span></div>`;
-      if (resp) document.getElementById("out").textContent = JSON.stringify(resp, null, 2);
-    }
-    document.getElementById("togglePrimary").addEventListener("click", () => { primaryHealthy = !primaryHealthy; render(); });
-    document.getElementById("sendBtn").addEventListener("click", () => {
-      reqNum++;
-      const servedBy = primaryHealthy ? "primary-cloud" : "ollama-local";
-      render({ requestId: reqNum, servedBy, failoverTriggered: !primaryHealthy, shadowMirroredTo: "shadow-mini", cache: "miss", totalCostUsd: primaryHealthy ? 0.0004 : 0 });
-    });
-    let lang = "en";
-    document.getElementById("langBtn").addEventListener("click", () => {
-      lang = lang === "en" ? "fa" : "en"; document.documentElement.lang = lang; document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
-      for (const el of document.querySelectorAll("[data-i18n]")) { const k = el.getAttribute("data-i18n"); if (I18N[lang][k]) el.textContent = I18N[lang][k]; }
-    });
-    document.getElementById("themeBtn").addEventListener("click", () => {
-      document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
-    });
-    document.getElementById("sendBtn").click();
-  </script>
-
-
+  <script src="switchboard.js" defer></script>
 </body>
 </html>

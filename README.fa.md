@@ -2,7 +2,7 @@
 
 > **روتر محلی LLM مقاوم در برابر تحریم و قطعی (سازگار با OpenAI) همراه با Circuit Breaker، کش TTL، سقف هزینه و Shadow Eval**
 
-[English](README.md) · [شبیه‌ساز تعاملی و مستندات](https://mrzroot.github.io/routefall/)
+[English](README.md) · [شبیه‌ساز تعاملی و مستندات](https://mrzroot.github.io/routefall/?lang=fa)
 
 ```bash
 routefall check --config routefall.json
