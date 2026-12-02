@@ -4,7 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createRouterServer, summarizeShadowLog } from "../src/index.mjs";
+import { createRouterServer, ResponseCache, summarizeShadowLog } from "../src/index.mjs";
 
 function listen(srv) {
   return new Promise((resolve) => {
@@ -124,4 +124,43 @@ test("budget cap returns HTTP 429 once maxCostUsd is reached", async () => {
     router.close();
     okSrv.close();
   }
+});
+
+test("stream:true is rejected with a 400 instead of failing upstream with a 502", async () => {
+  let upstreamHits = 0;
+  const sseSrv = http.createServer((req, res) => {
+    upstreamHits++;
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end('data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n');
+  });
+  const port = await listen(sseSrv);
+  const router = createRouterServer({ providers: [{ name: "local", baseUrl: `http://127.0.0.1:${port}` }] });
+  const rPort = await listen(router);
+  try {
+    const r = await fetch(`http://127.0.0.1:${rPort}/v1/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ stream: true, messages: [{ role: "user", content: "hi" }] }),
+    });
+    assert.equal(r.status, 400);
+    const d = await r.json();
+    assert.equal(d.error.type, "invalid_request_error");
+    assert.equal(d.error.param, "stream");
+    assert.match(d.error.message, /stream/i);
+    assert.equal(upstreamHits, 0);
+  } finally {
+    router.close();
+    sseSrv.close();
+  }
+});
+
+test("cache key covers every output-affecting field (max_tokens, top_p, tools)", () => {
+  const cache = new ResponseCache();
+  const base = { model: "m", temperature: 0, messages: [{ role: "user", content: "hi" }] };
+  cache.set(base, { answer: "base" });
+  assert.deepEqual(cache.get({ ...base }), { answer: "base" });
+  assert.equal(cache.get({ ...base, max_tokens: 5 }), null);
+  assert.equal(cache.get({ ...base, top_p: 0.1 }), null);
+  assert.equal(cache.get({ ...base, tools: [{ type: "function", function: { name: "f" } }] }), null);
+  assert.deepEqual(cache.get({ ...base, user: "someone-else" }), { answer: "base" });
 });

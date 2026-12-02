@@ -7,9 +7,11 @@ export class ResponseCache {
   }
 
   makeKey(body) {
+    // Every field except `user` (an end-user ID for abuse tracking) can change the answer.
+    const { user, ...rest } = body || {};
     return crypto
       .createHash("sha256")
-      .update(JSON.stringify({ model: body?.model || "", messages: body?.messages || [], temperature: body?.temperature ?? 1 }))
+      .update(JSON.stringify(rest))
       .digest("hex");
   }
 

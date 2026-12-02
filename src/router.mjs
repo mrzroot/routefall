@@ -65,6 +65,20 @@ export function createRouterServer(config = {}) {
       return;
     }
 
+    // Upstream replies are buffered and parsed as one JSON document, so an SSE stream can't be relayed.
+    if (body?.stream) {
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        error: {
+          message: "routefall does not support streaming responses; resend the request without \"stream\": true.",
+          type: "invalid_request_error",
+          param: "stream",
+          code: null,
+        },
+      }));
+      return;
+    }
+
     if (totalCostUsd >= maxCostUsd) {
       res.writeHead(429, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: "routefall budget cap exceeded", totalCostUsd, maxCostUsd }));
