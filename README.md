@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/assets/banner.svg" alt="routefall" width="100%"></p>
+<p align="center"><a href="https://mrzroot.github.io/showcase/routefall/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/mrz-banner-dark.svg"><img src=".github/assets/mrz-banner-light.svg" alt="routefall (روت‌فال): Resilient LLM failover router" width="100%"></picture></a></p>
 
 <p align="center">
   <a href="https://github.com/mrzroot/routefall/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/mrzroot/routefall?style=flat-square"></a>
