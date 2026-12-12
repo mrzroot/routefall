@@ -73,7 +73,7 @@ html[data-theme=dark] .mrz-tt .i-moon,html:not([data-theme=dark]) .mrz-tt .i-sun
               <a class="btn" href="https://github.com/mrzroot/routefall#readme" target="_blank" rel="noopener" data-i18n="ctaRepo">Source &amp; Config</a>
             </div>
           </div>
-          <pre class="cli-box"><code>npm i -g github:mrzroot/routefall
+          <pre class="cli-box" tabindex="0"><code>npm i -g github:mrzroot/routefall
 routefall check --config routefall.json
 routefall start --config routefall.json --port 8788 --max-cost-usd 2.0 --scrub-injections
 routefall stats shadow.jsonl --json</code></pre>
@@ -114,30 +114,30 @@ routefall stats shadow.jsonl --json</code></pre>
       <section class="pillars" aria-label="Core Capabilities">
         <article class="pillar">
           <div class="pillar-code">src/circuit.mjs</div>
-          <h3 data-i18n="p1Title">Circuit Breakers</h3>
+          <h2 data-i18n="p1Title">Circuit Breakers</h2>
           <p data-i18n="p1Desc">Trips OPEN after failureThreshold (default 2) consecutive upstream errors or HTTP >= 500/429 and recovers after cooldownMs (default 30s).</p>
         </article>
         <article class="pillar">
           <div class="pillar-code">src/cache.mjs</div>
-          <h3 data-i18n="p2Title">Exact TTL Cache</h3>
+          <h2 data-i18n="p2Title">Exact TTL Cache</h2>
           <p data-i18n="p2Desc">SHA-256 caches temperature=0 requests across model, messages, max_tokens, top_p, and tools (ignoring only user ID) with x-routefall-cache: hit.</p>
         </article>
         <article class="pillar">
           <div class="pillar-code">src/guard.mjs</div>
-          <h3 data-i18n="p3Title">Budget &amp; Injection Guard</h3>
+          <h2 data-i18n="p3Title">Budget &amp; Injection Guard</h2>
           <p data-i18n="p3Desc">Returns HTTP 429 once totalCostUsd reaches --max-cost-usd and optionally scrubs prompt injection phrases with [REDACTED_INJECTION].</p>
         </article>
         <article class="pillar">
           <div class="pillar-code">src/shadow.mjs</div>
-          <h3 data-i18n="p4Title">Async Shadow Eval</h3>
+          <h2 data-i18n="p4Title">Async Shadow Eval</h2>
           <p data-i18n="p4Desc">Mirrors successful calls to shadowProvider in the background, writing shadow.jsonl for routefall stats latency comparison.</p>
         </article>
       </section>
 
       <section class="two-col" aria-label="Configuration and Scope">
         <article class="card">
-          <h3 data-i18n="cfgTitle">routefall.json Configuration &amp; Endpoints</h3>
-          <pre class="cli-box"><code>{
+          <h2 data-i18n="cfgTitle">routefall.json Configuration &amp; Endpoints</h2>
+          <pre class="cli-box" tabindex="0"><code>{
   "port": 8788,
   "failureThreshold": 2,
   "cooldownMs": 30000,
@@ -149,7 +149,7 @@ routefall stats shadow.jsonl --json</code></pre>
 }</code></pre>
         </article>
         <article class="card">
-          <h3 data-i18n="scopeTitle">Verified Scope &amp; Limitations</h3>
+          <h2 data-i18n="scopeTitle">Verified Scope &amp; Limitations</h2>
           <ul class="scope-list">
             <li data-i18n="scope1">Failover depends on the providers you configure in routefall.json (e.g. cloud API + backup proxy + local Ollama); routefall itself does not bypass network blocks without a reachable upstream.</li>
             <li data-i18n="scope2">Streaming (stream: true) is explicitly rejected with HTTP 400 invalid_request_error because responses are buffered as one JSON payload for cache keying and cost tracking.</li>
